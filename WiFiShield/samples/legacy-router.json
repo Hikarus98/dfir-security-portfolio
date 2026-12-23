@@ -1,0 +1,12 @@
+{
+  "security_mode": "WEP",
+  "wps_enabled": true,
+  "firmware_up_to_date": false,
+  "guest_network_enabled": true,
+  "guest_isolation_enabled": false,
+  "admin_credentials_changed": false,
+  "passphrase_length": 8,
+  "passphrase_unique": false,
+  "remote_admin_enabled": true,
+  "auto_updates_enabled": false
+}

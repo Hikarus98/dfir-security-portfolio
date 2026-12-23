@@ -1,0 +1,12 @@
+{
+  "security_mode": "WPA3-Personal",
+  "wps_enabled": false,
+  "firmware_up_to_date": true,
+  "guest_network_enabled": true,
+  "guest_isolation_enabled": true,
+  "admin_credentials_changed": true,
+  "passphrase_length": 20,
+  "passphrase_unique": true,
+  "remote_admin_enabled": false,
+  "auto_updates_enabled": true
+}

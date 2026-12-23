@@ -1,0 +1,13 @@
+{
+  "alerts": 2,
+  "events": 9,
+  "failed_login_bursts": 1,
+  "note": "Offline triage only; a signal does not establish compromise.",
+  "rejected": 0,
+  "success_after_failed_burst": 1,
+  "success_minutes": 5,
+  "threshold": 5,
+  "timeline_end_utc": "2026-01-02T09:10:00.000000Z",
+  "timeline_start_utc": "2026-01-02T08:55:00.000000Z",
+  "window_minutes": 10
+}

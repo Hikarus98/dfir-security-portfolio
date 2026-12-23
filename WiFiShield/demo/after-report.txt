@@ -1,0 +1,27 @@
+WiFiShield | Offline Wi-Fi security self-assessment
+HIGH: 0 | MEDIUM: 0 | LOW: 0 | UNKNOWN: 0 | INFO: 9
+
+[INFO] ADMIN: Admin credentials changed matches the basic recommended setting.
+    Recommendation: Maintain the setting and periodically review it.
+[INFO] AUTOUPDATE: Auto updates enabled matches the basic recommended setting.
+    Recommendation: Maintain the setting and periodically review it.
+[INFO] ENC: WPA3-Personal is documented.
+    Recommendation: Keep firmware updated and maintain a unique passphrase.
+[INFO] FIRMWARE: Firmware up to date matches the basic recommended setting.
+    Recommendation: Maintain the setting and periodically review it.
+[INFO] GUEST: Guest isolation is reported enabled.
+    Recommendation: Periodically verify guest access restrictions.
+[INFO] LENGTH: Documented length meets this tool's 16-character target.
+    Recommendation: Length alone cannot establish password strength; ensure randomness and uniqueness.
+[INFO] REMOTE: Remote admin enabled matches the basic recommended setting.
+    Recommendation: Maintain the setting and periodically review it.
+[INFO] UNIQUE: Passphrase uniqueness is self-reported.
+    Recommendation: Avoid reuse; no credential comparison is performed.
+[INFO] WPS: Wps enabled matches the basic recommended setting.
+    Recommendation: Maintain the setting and periodically review it.
+
+LIMITATIONS
+- Inputs are unverified owner-provided settings; unknown settings are explicitly flagged.
+- Length and self-reported uniqueness cannot prove actual passphrase randomness or resistance to guessing.
+- No live network, firmware vulnerability database, devices, credentials, or guest isolation behavior were tested.
+- No clean assessment proves a network is secure. Findings are prioritized hardening suggestions.

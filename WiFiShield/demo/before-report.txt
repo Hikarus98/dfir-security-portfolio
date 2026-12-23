@@ -1,0 +1,27 @@
+WiFiShield | Offline Wi-Fi security self-assessment
+HIGH: 7 | MEDIUM: 1 | LOW: 1 | UNKNOWN: 0 | INFO: 0
+
+[HIGH] ADMIN: Default administrator credentials have not been changed.
+    Recommendation: Set a unique strong administrator credential, distinct from the Wi-Fi passphrase.
+[HIGH] ENC: Open or legacy wireless protection is selected.
+    Recommendation: Use WPA3-Personal (preferred when supported) or WPA2-AES; update or replace unsupported equipment.
+[HIGH] FIRMWARE: Firmware is reported out of date.
+    Recommendation: Install the router vendor's supported security updates; replace end-of-support devices.
+[HIGH] LENGTH: Documented passphrase is shorter than this tool's 12-character advisory threshold.
+    Recommendation: Choose a long, randomly generated or randomly worded unique passphrase; aim for 16+ characters where supported.
+[HIGH] REMOTE: Remote administration is enabled.
+    Recommendation: Disable internet-facing administration if unnecessary; use a vendor-supported secure management method if needed.
+[HIGH] UNIQUE: Passphrase is reportedly reused.
+    Recommendation: Replace it with a unique, randomly generated passphrase.
+[HIGH] WPS: WPS is enabled.
+    Recommendation: Disable WPS unless there is a specific, temporary need.
+[MEDIUM] GUEST: Guest network is reported enabled without isolation.
+    Recommendation: Enable isolation from your private LAN; verify guest access restrictions in the router.
+[LOW] AUTOUPDATE: Automatic firmware updates are disabled.
+    Recommendation: Enable supported automatic updates or establish a regular manual update schedule.
+
+LIMITATIONS
+- Inputs are unverified owner-provided settings; unknown settings are explicitly flagged.
+- Length and self-reported uniqueness cannot prove actual passphrase randomness or resistance to guessing.
+- No live network, firmware vulnerability database, devices, credentials, or guest isolation behavior were tested.
+- No clean assessment proves a network is secure. Findings are prioritized hardening suggestions.

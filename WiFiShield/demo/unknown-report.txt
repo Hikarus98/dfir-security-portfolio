@@ -1,0 +1,27 @@
+WiFiShield | Offline Wi-Fi security self-assessment
+HIGH: 0 | MEDIUM: 0 | LOW: 0 | UNKNOWN: 8 | INFO: 1
+
+[UNKNOWN] ADMIN: Admin credentials changed not verified.
+    Recommendation: Review this setting in the router's own administration interface.
+[UNKNOWN] AUTOUPDATE: Auto updates enabled not verified.
+    Recommendation: Review this setting in the router's own administration interface.
+[UNKNOWN] ENC: Wi-Fi encryption is not documented.
+    Recommendation: Check the router's Wi-Fi security setting and record its mode.
+[UNKNOWN] FIRMWARE: Firmware up to date not verified.
+    Recommendation: Review this setting in the router's own administration interface.
+[UNKNOWN] GUEST: Guest network is enabled but isolation is undocumented.
+    Recommendation: Check guest-to-LAN isolation.
+[UNKNOWN] LENGTH: Passphrase length is not documented.
+    Recommendation: Review length privately. Only record its length, not the passphrase.
+[UNKNOWN] REMOTE: Remote admin enabled not verified.
+    Recommendation: Review this setting in the router's own administration interface.
+[UNKNOWN] UNIQUE: Passphrase uniqueness has not been confirmed.
+    Recommendation: Avoid reusing Wi-Fi or administrator credentials across services.
+[INFO] WPS: Wps enabled matches the basic recommended setting.
+    Recommendation: Maintain the setting and periodically review it.
+
+LIMITATIONS
+- Inputs are unverified owner-provided settings; unknown settings are explicitly flagged.
+- Length and self-reported uniqueness cannot prove actual passphrase randomness or resistance to guessing.
+- No live network, firmware vulnerability database, devices, credentials, or guest isolation behavior were tested.
+- No clean assessment proves a network is secure. Findings are prioritized hardening suggestions.

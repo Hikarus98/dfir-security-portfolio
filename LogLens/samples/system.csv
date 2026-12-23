@@ -1,0 +1,4 @@
+timestamp,host,username,src_ip,event_type,message
+2026-01-02T08:55:00Z,LAB-01,system,192.0.2.1,service_started,Synthetic authentication service startup
+2026-01-02T09:06:00Z,LAB-02,another,198.51.100.17,login_success,Synthetic unrelated success
+2026-01-02T09:10:00Z,LAB-01,demo,192.0.2.50,logout,Synthetic session ended

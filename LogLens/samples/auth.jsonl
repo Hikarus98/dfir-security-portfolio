@@ -1,0 +1,6 @@
+{"timestamp":"2026-01-02T09:05:00Z","host":"LAB-01","username":"demo","src_ip":"192.0.2.50","event_type":"login_failed","message":"Synthetic invalid credentials"}
+{"timestamp":"2026-01-02T09:01:00Z","host":"LAB-01","username":"demo","src_ip":"192.0.2.50","event_type":"login_failed"}
+{"timestamp":"2026-01-02T09:02:00Z","host":"LAB-01","username":"demo","src_ip":"192.0.2.50","event_type":"login_failed"}
+{"timestamp":"2026-01-02T09:03:00Z","host":"LAB-01","username":"demo","src_ip":"192.0.2.50","event_type":"login_failed"}
+{"timestamp":"2026-01-02T09:04:00Z","host":"LAB-01","username":"demo","src_ip":"192.0.2.50","event_type":"login_failed"}
+{"timestamp":"2026-01-02T14:36:00+05:30","host":"LAB-01","username":"demo","src_ip":"192.0.2.50","event_type":"login_success","message":"Synthetic accepted credentials"}

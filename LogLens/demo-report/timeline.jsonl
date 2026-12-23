@@ -1,0 +1,9 @@
+{"event_type": "service_started", "host": "LAB-01", "line": 2, "message": "Synthetic authentication service startup", "source": "system.csv", "src_ip": "192.0.2.1", "timestamp": "2026-01-02T08:55:00.000000Z", "username": "system"}
+{"event_type": "login_failed", "host": "LAB-01", "line": 2, "message": "", "source": "auth.jsonl", "src_ip": "192.0.2.50", "timestamp": "2026-01-02T09:01:00.000000Z", "username": "demo"}
+{"event_type": "login_failed", "host": "LAB-01", "line": 3, "message": "", "source": "auth.jsonl", "src_ip": "192.0.2.50", "timestamp": "2026-01-02T09:02:00.000000Z", "username": "demo"}
+{"event_type": "login_failed", "host": "LAB-01", "line": 4, "message": "", "source": "auth.jsonl", "src_ip": "192.0.2.50", "timestamp": "2026-01-02T09:03:00.000000Z", "username": "demo"}
+{"event_type": "login_failed", "host": "LAB-01", "line": 5, "message": "", "source": "auth.jsonl", "src_ip": "192.0.2.50", "timestamp": "2026-01-02T09:04:00.000000Z", "username": "demo"}
+{"event_type": "login_failed", "host": "LAB-01", "line": 1, "message": "Synthetic invalid credentials", "source": "auth.jsonl", "src_ip": "192.0.2.50", "timestamp": "2026-01-02T09:05:00.000000Z", "username": "demo"}
+{"event_type": "login_success", "host": "LAB-01", "line": 6, "message": "Synthetic accepted credentials", "source": "auth.jsonl", "src_ip": "192.0.2.50", "timestamp": "2026-01-02T09:06:00.000000Z", "username": "demo"}
+{"event_type": "login_success", "host": "LAB-02", "line": 3, "message": "Synthetic unrelated success", "source": "system.csv", "src_ip": "198.51.100.17", "timestamp": "2026-01-02T09:06:00.000000Z", "username": "another"}
+{"event_type": "logout", "host": "LAB-01", "line": 4, "message": "Synthetic session ended", "source": "system.csv", "src_ip": "192.0.2.50", "timestamp": "2026-01-02T09:10:00.000000Z", "username": "demo"}

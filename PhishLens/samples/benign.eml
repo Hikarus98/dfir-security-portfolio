@@ -1,0 +1,10 @@
+From: Campus Team <campus@college.example>
+Reply-To: campus@college.example
+Return-Path: <campus@college.example>
+To: student@example.test
+Subject: Synthetic campus update
+Authentication-Results: mail.example.test; spf=pass; dkim=pass; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+See https://college.example/calendar

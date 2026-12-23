@@ -1,0 +1,75 @@
+
+== EvidenceSeal ==
+test_both_hashes_and_size (test_evidence_seal.EvidenceSealCLI.test_both_hashes_and_size) ... ok
+test_clean_verification (test_evidence_seal.EvidenceSealCLI.test_clean_verification) ... ok
+test_deterministic_manifest (test_evidence_seal.EvidenceSealCLI.test_deterministic_manifest) ... ok
+test_directory_link_not_followed (test_evidence_seal.EvidenceSealCLI.test_directory_link_not_followed) ... ok
+test_empty_evidence (test_evidence_seal.EvidenceSealCLI.test_empty_evidence) ... ok
+test_fifo_skipped (test_evidence_seal.EvidenceSealCLI.test_fifo_skipped) ... ok
+test_modified_deleted_and_added (test_evidence_seal.EvidenceSealCLI.test_modified_deleted_and_added) ... ok
+test_refuses_existing_manifest (test_evidence_seal.EvidenceSealCLI.test_refuses_existing_manifest) ... ok
+test_refuses_internal_manifest (test_evidence_seal.EvidenceSealCLI.test_refuses_internal_manifest) ... ok
+test_rejects_duplicate_key_manifest (test_evidence_seal.EvidenceSealCLI.test_rejects_duplicate_key_manifest) ... ok
+test_rejects_traversal_manifest (test_evidence_seal.EvidenceSealCLI.test_rejects_traversal_manifest) ... ok
+test_root_link_refused (test_evidence_seal.EvidenceSealCLI.test_root_link_refused) ... ok
+test_symlinks_not_followed (test_evidence_seal.EvidenceSealCLI.test_symlinks_not_followed) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 3.299s
+
+OK
+
+== LogLens ==
+test_bad_rows_strict (test_loglens.LogLensTests.test_bad_rows_strict) ... ok
+test_correlate_same_group (test_loglens.LogLensTests.test_correlate_same_group) ... ok
+test_demo_cli (test_loglens.LogLensTests.test_demo_cli) ... ok
+test_existing_output (test_loglens.LogLensTests.test_existing_output) ... ok
+test_formula_escape (test_loglens.LogLensTests.test_formula_escape) ... ok
+test_group_and_window (test_loglens.LogLensTests.test_group_and_window) ... ok
+test_invalid_ip (test_loglens.LogLensTests.test_invalid_ip) ... ok
+test_success_after_expiry (test_loglens.LogLensTests.test_success_after_expiry) ... ok
+test_timezone (test_loglens.LogLensTests.test_timezone) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.714s
+
+OK
+
+== PhishLens ==
+test_attachment_not_decoded (test_phishlens.TestPhishLens.test_attachment_not_decoded) ... ok
+test_benign (test_phishlens.TestPhishLens.test_benign) ... ok
+test_cli (test_phishlens.TestPhishLens.test_cli) ... ok
+test_cli_invalid (test_phishlens.TestPhishLens.test_cli_invalid) ... ok
+test_header_case_normalization (test_phishlens.TestPhishLens.test_header_case_normalization) ... ok
+test_ipv6 (test_phishlens.TestPhishLens.test_ipv6) ... ok
+test_missing_sender_is_not_safe (test_phishlens.TestPhishLens.test_missing_sender_is_not_safe) ... ok
+test_mixed_case_defanging (test_phishlens.TestPhishLens.test_mixed_case_defanging) ... ok
+test_no_auth_claim (test_phishlens.TestPhishLens.test_no_auth_claim) ... ok
+test_numeric_and_userinfo (test_phishlens.TestPhishLens.test_numeric_and_userinfo) ... ok
+test_oversized_data (test_phishlens.TestPhishLens.test_oversized_data) ... ok
+test_synthetic_suspicious (test_phishlens.TestPhishLens.test_synthetic_suspicious) ... ok
+test_text_limit (test_phishlens.TestPhishLens.test_text_limit) ... ok
+test_wrong_extension (test_phishlens.TestPhishLens.test_wrong_extension) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.624s
+
+OK
+
+== WiFiShield ==
+test_boolean_is_not_integer (test_wifishield.WiFiShieldTests.test_boolean_is_not_integer) ... ok
+test_cli_json (test_wifishield.WiFiShieldTests.test_cli_json) ... ok
+test_cli_secret_not_echoed (test_wifishield.WiFiShieldTests.test_cli_secret_not_echoed) ... ok
+test_guest_disabled_does_not_claim_isolation (test_wifishield.WiFiShieldTests.test_guest_disabled_does_not_claim_isolation) ... ok
+test_hardened (test_wifishield.WiFiShieldTests.test_hardened) ... ok
+test_input_secret_field_rejected (test_wifishield.WiFiShieldTests.test_input_secret_field_rejected) ... ok
+test_invalid_json_duplicates_and_size (test_wifishield.WiFiShieldTests.test_invalid_json_duplicates_and_size) ... ok
+test_legacy (test_wifishield.WiFiShieldTests.test_legacy) ... ok
+test_unhashable_mode_and_length (test_wifishield.WiFiShieldTests.test_unhashable_mode_and_length) ... ok
+test_unknowns (test_wifishield.WiFiShieldTests.test_unknowns) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.235s
+
+OK
+All test suites passed.

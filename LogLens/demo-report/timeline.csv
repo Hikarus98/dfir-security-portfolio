@@ -1,0 +1,10 @@
+timestamp,host,username,src_ip,event_type,message,source,line
+2026-01-02T08:55:00.000000Z,LAB-01,system,192.0.2.1,service_started,Synthetic authentication service startup,system.csv,2
+2026-01-02T09:01:00.000000Z,LAB-01,demo,192.0.2.50,login_failed,,auth.jsonl,2
+2026-01-02T09:02:00.000000Z,LAB-01,demo,192.0.2.50,login_failed,,auth.jsonl,3
+2026-01-02T09:03:00.000000Z,LAB-01,demo,192.0.2.50,login_failed,,auth.jsonl,4
+2026-01-02T09:04:00.000000Z,LAB-01,demo,192.0.2.50,login_failed,,auth.jsonl,5
+2026-01-02T09:05:00.000000Z,LAB-01,demo,192.0.2.50,login_failed,Synthetic invalid credentials,auth.jsonl,1
+2026-01-02T09:06:00.000000Z,LAB-01,demo,192.0.2.50,login_success,Synthetic accepted credentials,auth.jsonl,6
+2026-01-02T09:06:00.000000Z,LAB-02,another,198.51.100.17,login_success,Synthetic unrelated success,system.csv,3
+2026-01-02T09:10:00.000000Z,LAB-01,demo,192.0.2.50,logout,Synthetic session ended,system.csv,4

@@ -1,0 +1,53 @@
+[
+  {
+    "count": 5,
+    "evidence": [
+      {
+        "line": 2,
+        "source": "auth.jsonl"
+      },
+      {
+        "line": 3,
+        "source": "auth.jsonl"
+      },
+      {
+        "line": 4,
+        "source": "auth.jsonl"
+      },
+      {
+        "line": 5,
+        "source": "auth.jsonl"
+      },
+      {
+        "line": 1,
+        "source": "auth.jsonl"
+      }
+    ],
+    "first_timestamp": "2026-01-02T09:01:00.000000Z",
+    "host": "LAB-01",
+    "interpretation": "Triage signal, not proof of an attack.",
+    "src_ip": "192.0.2.50",
+    "timestamp": "2026-01-02T09:05:00.000000Z",
+    "type": "failed_login_burst",
+    "username": "demo"
+  },
+  {
+    "evidence": [
+      {
+        "line": 1,
+        "source": "auth.jsonl"
+      },
+      {
+        "line": 6,
+        "source": "auth.jsonl"
+      }
+    ],
+    "first_timestamp": "2026-01-02T09:01:00.000000Z",
+    "host": "LAB-01",
+    "interpretation": "Triage signal; investigate legitimate retries and other context.",
+    "src_ip": "192.0.2.50",
+    "timestamp": "2026-01-02T09:06:00.000000Z",
+    "type": "success_after_failed_burst",
+    "username": "demo"
+  }
+]
