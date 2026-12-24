@@ -1,5 +1,6 @@
 import csv
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 import subprocess
@@ -66,6 +67,85 @@ class LogLensTests(unittest.TestCase):
     def test_invalid_ip(self):
         with self.assertRaises(ValueError):
             self.event(1,"login_failed",ip="not-an-ip")
+
+    def test_invalid_offsets_and_overflow(self):
+        for stamp in ("2026-01-01T12:00:00+00:99", "2026-01-01T12:00:00-05:60",
+                      "0001-01-01T00:00:00+01:00", "9999-12-31T23:59:59-01:00"):
+            with self.subTest(stamp=stamp), self.assertRaises(ValueError):
+                parse_time(stamp)
+
+    def test_duplicates_do_not_inflate_burst(self):
+        e = self.event(0, "login_failed")
+        events = [parse_event({k: getattr(e,k) for k in ("timestamp","host","username","src_ip","event_type","message")}, f"copy{i}.jsonl", i) for i in range(5)]
+        self.assertEqual(analyze(events), [])
+        self.assertEqual(analyze(events + [self.event(i, "login_failed") for i in range(1,5)])[0]["count"],5)
+
+    def test_same_time_success_file_order_independent(self):
+        failures = [self.event(i,"login_failed") for i in range(5)]
+        row = {"timestamp":failures[-1].timestamp,"host":"h","username":"u","src_ip":"192.0.2.5","event_type":"login_success"}
+        alerts_a = analyze(failures + [parse_event(row,"aaa.jsonl",1), self.event(5,"login_success")])
+        alerts_z = analyze(failures + [parse_event(row,"zzz.jsonl",1), self.event(5,"login_success")])
+        self.assertEqual(alerts_a,alerts_z)
+        self.assertEqual([a["type"] for a in alerts_a], ["failed_login_burst"])
+
+    def test_lone_surrogate_and_deep_json_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f=Path(tmp)/"bad.jsonl"; out=Path(tmp)/"out"
+            row={"timestamp":"2026-01-01T00:00:00Z","host":"h","username":"u","src_ip":"192.0.2.5","event_type":"login_success","message":chr(0xD800)}
+            f.write_text(json.dumps(row)+"\n"+"["*10000+"0"+"]"*10000+"\n"+json.dumps(dict(row,message="valid"))+"\n",encoding="utf-8")
+            p=self.run_cli(f,"--out",out)
+            self.assertEqual(p.returncode,2,p.stderr)
+            self.assertNotIn("Traceback",p.stderr)
+            summary=json.loads((out/"summary.json").read_text())
+            self.assertEqual((summary["events"],summary["rejected"]),(1,2))
+
+    def test_csv_parse_error_with_recoverable_next_row(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f=Path(tmp)/"bad.csv"; out=Path(tmp)/"out"
+            f.write_text('timestamp,host,username,src_ip,event_type,message\n'
+                         '2026-01-01T00:00:00Z,h,u,192.0.2.5,login_success,"bad"x\n'
+                         '2026-01-01T00:01:00Z,h,u,192.0.2.5,login_success,ok\n',encoding="utf-8")
+            p=self.run_cli(f,"--out",out)
+            self.assertEqual(p.returncode,2,p.stderr)
+            summary=json.loads((out/"summary.json").read_text())
+            self.assertEqual((summary["events"],summary["rejected"]),(1,1))
+            self.assertEqual(json.loads((out/"rejected.json").read_text())[0]["line"],2)
+
+    def test_utf8_bom_and_invalid_encoding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f=Path(tmp)/"unicode.jsonl"; out=Path(tmp)/"out"
+            row={"timestamp":"2026-01-01T00:00:00Z","host":"h","username":"తెలుగు","src_ip":"192.0.2.5","event_type":"login_success"}
+            f.write_text(json.dumps(row,ensure_ascii=False)+"\n",encoding="utf-8-sig")
+            p=self.run_cli(f,"--out",out)
+            self.assertEqual(p.returncode,0,p.stderr)
+            self.assertEqual(json.loads((out/"timeline.jsonl").read_text(encoding="utf-8"))["username"],"తెలుగు")
+            bad=Path(tmp)/"encoding.jsonl"; bad.write_bytes(b"\xff")
+            p=self.run_cli(bad,"--out",Path(tmp)/"bad-out")
+            self.assertEqual(p.returncode,1)
+            self.assertFalse((Path(tmp)/"bad-out").exists())
+            self.assertNotIn("Traceback",p.stderr)
+
+    def test_invalid_cli_limit(self):
+        for invalid in ("0","10081","NaN"):
+            p=self.run_cli(ROOT/"samples/auth.jsonl","--out","unused-output","--threshold",invalid)
+            self.assertEqual(p.returncode,2)
+            self.assertIn("error:",p.stderr)
+
+    def test_cp1252_console_with_unicode_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out=Path(tmp)/"తెలుగు reports"
+            p=subprocess.run([sys.executable,str(ROOT/"loglens.py"),str(ROOT/"samples/auth.jsonl"),"--out",str(out)],
+                             env=dict(os.environ,PYTHONIOENCODING="cp1252"),capture_output=True)
+            self.assertEqual(p.returncode,0,p.stderr)
+            self.assertTrue((out/"summary.json").is_file())
+            self.assertIn(b"Reports:",p.stdout)
+
+    def test_same_source_identical_rows_retained(self):
+        row={"timestamp":"2026-01-01T12:00:00Z","host":"h","username":"u","src_ip":"192.0.2.5","event_type":"login_failed"}
+        events=[parse_event(row,"source.jsonl",i) for i in range(1,6)]
+        events+= [parse_event(row,"overlap.jsonl",i) for i in range(1,4)]
+        self.assertEqual(analyze(events)[0]["count"],5)
+        self.assertEqual(len(analyze(events)),1)
 
 if __name__ == "__main__":
     unittest.main()

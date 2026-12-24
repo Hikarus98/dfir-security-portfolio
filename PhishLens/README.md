@@ -34,6 +34,7 @@ synthetic text: nothing is extracted or executed.
 - HTML anchors where visible URL text and link destination have different hostnames.
 - Attachment filenames and content types; flags selected executable, script,
   macro document, potentially active document and archive types. No extraction.
+- Malformed MIME and selected header parsing issues, including ambiguous senders.
 - Limits and caveats. An unreadable or over-size file returns code 2, not a verdict.
 
 ## Safety and limitations
@@ -60,3 +61,5 @@ claims are untrusted, the unit tests, and how false positives are handled.
 Add independently designed test cases and record solution notes before listing
 the project in your résumé. Demonstrated software feature claims and tests are
 valid; do not claim real investigation results or deployment.
+
+HTML text URLs and all duplicate hrefs are considered; script/style text is skipped. URL query strings and user-info may contain secrets; keep reports private, redact sensitive URLs before sharing.

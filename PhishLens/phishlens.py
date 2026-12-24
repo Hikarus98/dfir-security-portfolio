@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import html
 import ipaddress
 import json
 import re
@@ -52,7 +51,9 @@ def distinct_domains(header_values: list[str]) -> set[str]:
 
 def host(url: str) -> str:
     try:
-        p = urlsplit(html.unescape(url))
+        p = urlsplit(url)
+        # Accessing port validates malformed and out-of-range port values.
+        _ = p.port
         return canonical_domain(p.hostname or '') if p.scheme.lower() in {'http','https'} else ''
     except ValueError:
         return ''
@@ -83,27 +84,41 @@ class Anchors(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.links: list[tuple[str, str]] = []
-        self.href = None
+        self.hrefs: list[str] = []
         self.label: list[str] = []
+        self.text_urls: list[str] = []
+        self.hidden_tag = None
 
     def handle_starttag(self, tag, attrs):
-        if tag.lower() == 'a':
+        tag = tag.lower()
+        if tag in ('script', 'style'):
+            self.hidden_tag = tag
+        if tag == 'a':
             self.finish()
-            self.href = dict(attrs).get('href')
+            # Preserve each href in ambiguous malformed HTML.
+            self.hrefs = [value for name, value in attrs if name.lower() == 'href' and value]
             self.label = []
 
     def handle_data(self, data):
-        if self.href is not None and len(self.label) < 100:
-            self.label.append(data[:1000])
+        if self.hidden_tag:
+            return
+        if self.hrefs:
+            if len(self.label) < 100:
+                self.label.append(data[:1000])
+        else:
+            self.text_urls.extend(WEB_URL.findall(data))
 
     def handle_endtag(self, tag):
-        if tag.lower() == 'a':
+        tag = tag.lower()
+        if tag == self.hidden_tag:
+            self.hidden_tag = None
+        if tag == 'a':
             self.finish()
 
     def finish(self):
-        if self.href and len(self.links) < MAX_URLS:
-            self.links.append((self.href[:4000], ''.join(self.label)))
-        self.href = None
+        for href in self.hrefs:
+            self.links.append((href, ''.join(self.label)))
+        self.hrefs = []
         self.label = []
 
     def close(self):
@@ -134,11 +149,24 @@ def analyze(raw: bytes) -> dict:
         if record not in findings:
             findings.append(record)
 
-    from_values = [str(x) for x in m.get_all('From', [])]
+    def headers(part, name):
+        try:
+            values = part.get_all(name, [])
+        except (IndexError, AttributeError, ValueError):
+            # Some Python email header parser versions throw on malformed syntax.
+            flag('header_parse_issue', name + ': unparseable header; analysis may be incomplete', 'info')
+            return []
+        for value in values:
+            for defect in getattr(value, 'defects', ()):
+                flag('header_parse_issue', name + ': ' + type(defect).__name__, 'info')
+        return values
+
+    from_values = [str(x) for x in headers(m, 'From')]
     from_domains = distinct_domains(from_values)
-    reply_domains = distinct_domains([str(x) for x in m.get_all('Reply-To', [])])
-    return_domains = distinct_domains([str(x) for x in m.get_all('Return-Path', [])])
-    if len(from_values) != 1 or len(from_domains) != 1:
+    reply_domains = distinct_domains([str(x) for x in headers(m, 'Reply-To')])
+    return_domains = distinct_domains([str(x) for x in headers(m, 'Return-Path')])
+    sender_addresses = [address for _, address in getaddresses(from_values) if address]
+    if len(from_values) != 1 or len(sender_addresses) != 1 or len(from_domains) != 1:
         flag('missing_or_ambiguous_from', 'Expected one parseable sender domain')
     for name, domains in [('reply_to', reply_domains), ('return_path', return_domains)]:
         if from_domains and domains and from_domains != domains:
@@ -148,7 +176,7 @@ def analyze(raw: bytes) -> dict:
         if declared and '@' in address and declared != {canonical_domain(address.rsplit('@', 1)[1])}:
             flag('display_name_email_mismatch', f'Display name contains a different email domain: {sorted(declared)}')
     auth_claims = []
-    for value in m.get_all('Authentication-Results', []):
+    for value in headers(m, 'Authentication-Results'):
         # Header contents are attacker-controlled unless independently verified.
         # Only indicative claims, not DNS/DKIM verification or a trust decision.
         for mechanism, outcome in re.findall(r'\b(spf|dkim|dmarc)\s*=\s*([a-zA-Z][\w-]*)', str(value), re.I):
@@ -165,7 +193,7 @@ def analyze(raw: bytes) -> dict:
     total_text = 0
 
     def add_url(url, label=''):
-        url = html.unescape(url).rstrip('.,;)')
+        url = url.strip()
         domain = host(url)
         if not domain and not re.match(r'^https?://', url, re.I):
             return
@@ -184,8 +212,16 @@ def analyze(raw: bytes) -> dict:
         filename = part.get_filename()
         disposition = part.get_content_disposition()
         if filename or disposition == 'attachment':
+            # Classify the original name, not the truncated report display.
+            # Windows also ignores trailing dots and spaces on filenames.
+            original_name = filename or ''
+            # NTFS alternate stream names do not hide the underlying file extension.
+            base_name = original_name.replace('\\','/').rsplit('/',1)[-1]
+            if ':' in base_name:
+                flag('ambiguous_attachment_filename', 'Filename contains a Windows stream separator')
+                base_name = base_name.split(':',1)[0]
+            suffixes = Path(base_name.rstrip(' .')).suffixes
             filename = clean(filename or '(unnamed)', 255)
-            suffixes = Path(filename).suffixes
             last = suffixes[-1].lower() if suffixes else ''
             attachments.append({'filename': filename, 'content_type': clean(part.get_content_type())})
             if last in RISKY:
@@ -207,7 +243,7 @@ def analyze(raw: bytes) -> dict:
         total_text += len(payload)
         try:
             body = payload.decode(part.get_content_charset() or 'utf-8', 'replace')
-        except LookupError:
+        except (LookupError, ValueError):
             body = payload.decode('utf-8', 'replace')
             flag('unknown_charset','Decoded as UTF-8 fallback','info')
         if part.get_content_type() == 'text/html':
@@ -219,9 +255,17 @@ def analyze(raw: bytes) -> dict:
                 flag('html_parse_issue','Malformed HTML may hide indicators','info')
             for url,label in parser.links:
                 add_url(url,label)
+            for url in parser.text_urls:
+                add_url(url.rstrip('.,;)'))
         else:
             for url in WEB_URL.findall(body):
-                add_url(url[:4000])
+                add_url(url.rstrip('.,;)'))
+
+    for part in walk_parts(m):
+        for defect in part.defects:
+            flag('mime_parse_issue', type(defect).__name__ + '; analysis may be incomplete', 'info')
+        for name in ('From', 'Reply-To', 'Return-Path', 'Content-Type', 'Content-Disposition'):
+            headers(part, name)
 
     return {
         'analysis_type':'offline heuristic triage, not a phishing or malware verdict',
