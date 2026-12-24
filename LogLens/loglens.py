@@ -20,7 +20,12 @@ AUTH_TYPES = {"login_failed", "login_success"}
 def parse_time(value: str) -> datetime:
     if not isinstance(value, str) or not TIMESTAMP.fullmatch(value):
         raise ValueError("timestamp must be ISO 8601 with explicit timezone (Z or +/-HH:MM)")
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+    if not value.endswith("Z") and (int(value[-5:-3]) >= 24 or int(value[-2:]) >= 60):
+        raise ValueError("timestamp timezone offset is out of range")
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+    except OverflowError as exc:
+        raise ValueError("timestamp outside representable UTC range") from exc
 
 def utc_iso(dt: datetime) -> str:
     return dt.isoformat(timespec="microseconds").replace("+00:00", "Z")
@@ -30,6 +35,10 @@ def clean_field(value: object, name: str, required: bool = True) -> str:
         raise ValueError(f"{name} must be a {'nonempty ' if required else ''}string")
     if "\x00" in value or len(value) > 4096:
         raise ValueError(f"{name} exceeds field limit or contains NUL")
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError(f"{name} contains invalid Unicode") from exc
     return value.strip() if name != "message" else value
 
 @dataclass(frozen=True)
@@ -79,6 +88,7 @@ def load(path: Path):
     if not path.is_file():
         raise ValueError(f"not a regular file: {path}")
     source = path.name
+    source.encode("utf-8")
     with path.open("r", encoding="utf-8-sig", newline="") as fh:
         def record(row, line):
             try:
@@ -91,14 +101,23 @@ def load(path: Path):
                     continue
                 try:
                     record(json.loads(text, object_pairs_hook=unique_pairs), line)
-                except (ValueError, TypeError, KeyError) as exc:
+                except (ValueError, TypeError, KeyError, RecursionError) as exc:
                     errors.append({"source": source, "line": line, "reason": str(exc)})
         elif path.suffix.lower() == ".csv":
             reader = csv.DictReader(fh, strict=True)
             headers = reader.fieldnames or []
             if len(headers) != len(set(headers)) or not REQUIRED <= set(headers) or set(headers) - set(FIELDS):
                 raise ValueError("invalid CSV header; duplicate/missing/unsupported column")
-            for row in reader:
+            while True:
+                try:
+                    row = next(reader)
+                except StopIteration:
+                    break
+                except csv.Error as exc:
+                    # A malformed quote can consume several physical lines; the
+                    # reader's line number is where the parser detected it.
+                    errors.append({"source": source, "line": reader.reader.line_num, "reason": str(exc)})
+                    continue
                 record(row, reader.line_num)
         else:
             raise ValueError("supported file extensions: .csv, .jsonl")
@@ -110,10 +129,28 @@ def analyze(events, threshold=5, window_minutes=10, success_minutes=5):
     alerts = []
     window = timedelta(minutes=window_minutes)
     success_window = timedelta(minutes=success_minutes)
-    for event in sorted(events, key=lambda e: (e.dt, e.source, e.line)):
+    seen_rows = set()
+    seen_counts = {}
+    max_counts = {}
+    # Equal-time failures precede successes for deterministic correlation,
+    # rather than allowing arbitrary input filenames to decide chronology.
+    for event in sorted(events, key=lambda e: (e.dt, e.event_type != "login_failed", e.source, e.line)):
         if event.event_type not in AUTH_TYPES:
             continue
         key, when = event.key, event.dt
+        # Preserve all provenance in the timeline, but avoid inflating alerts
+        # when overlapping exports contain identical normalized records.
+        fingerprint = (event.timestamp, key, event.event_type, event.message)
+        provenance = (fingerprint, event.source, event.line)
+        if provenance in seen_rows:
+            continue
+        seen_rows.add(provenance)
+        source_key = (fingerprint, event.source)
+        occurrence = seen_counts.get(source_key, 0) + 1
+        seen_counts[source_key] = occurrence
+        if occurrence <= max_counts.get(fingerprint, 0):
+            continue
+        max_counts[fingerprint] = occurrence
         q = attempts.setdefault(key, deque())
         while q and when - q[0].dt > window:
             q.popleft()
@@ -211,7 +248,9 @@ def main(argv=None):
         alerts = analyze(events, args.threshold, args.window_minutes, args.success_minutes)
         write_report(args.out, events, errors, alerts, args)
         print(f"LogLens: {len(events)} events, {len(alerts)} triage alerts, {len(errors)} rejected rows")
-        print(f"Reports: {args.out}")
+        report_path = str(args.out)
+        encoding = sys.stdout.encoding or "utf-8"
+        print("Reports: " + report_path.encode(encoding, errors="backslashreplace").decode(encoding))
         return 2 if errors else 0
     except (OSError, UnicodeError, ValueError, csv.Error) as exc:
         print(f"Error: {exc}", file=sys.stderr)

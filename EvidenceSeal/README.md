@@ -7,8 +7,8 @@ A defensive digital-forensics portfolio project: create repeatable SHA-256 and S
 Requires Python 3.10+; no third-party packages. Run from this folder.
 
 ```text
-python evidence_seal.py create sample/evidence sample/demo-manifest.json
-python evidence_seal.py verify sample/evidence sample/demo-manifest.json
+python evidence_seal.py create sample/evidence sample/new-manifest.json
+python evidence_seal.py verify sample/evidence sample/new-manifest.json
 python -m unittest -v
 ```
 
@@ -31,7 +31,7 @@ This is a learning and triage utility, not a certified forensic acquisition tool
 
 **MATCH means only the included file contents and skipped-path classifications agree with the supplied manifest.** It does not establish who created the file, when or how it was acquired, or whether the original manifest was authentic. Both files and manifests could be changed by an attacker. For legal evidence, obtain an authorized write-blocked acquisition and preserve the originals using established procedures.
 
-Use the tool only on authorized, static copies. Basic file-identity/size/timestamp checks detect ordinary concurrent file changes, and symlinks/reparse points are rejected. This does not make scanning atomic or protect against a hostile live filesystem swapping directory components; avoid mutable or adversarial live directories. Windows behavior is designed for portability but requires testing on an actual Windows host. Unreadable files and unsupported filenames (e.g. literal colon/backslash on Unix) cause an error rather than an ambiguous manifest.
+Use the tool only on authorized, static copies. File-identity/size/timestamp checks detect ordinary changes during each individual read; directory metadata checks detect ordinary entry changes during traversal. Symlinks/reparse points are rejected. A file can still change after it is hashed, and an interrupted or failed manifest write can leave an incomplete output file (discard it and retry under a new filename). This does not make scanning atomic or protect against a hostile live filesystem swapping directory components; avoid mutable or adversarial live directories. Windows behavior is designed for portability but requires testing on an actual Windows host. Unreadable files and unsupported filenames (e.g. literal colon/backslash on Unix) cause an error rather than an ambiguous manifest.
 
 ## Portfolio exercise
 

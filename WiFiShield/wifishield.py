@@ -3,6 +3,8 @@
 from __future__ import annotations
 import argparse
 import json
+import os
+import stat
 import sys
 from pathlib import Path
 
@@ -27,6 +29,10 @@ def unique_keys(pairs):
         result[key] = value
     return result
 
+def reject_constant(_constant):
+    # Python's JSON decoder accepts NaN/Infinity unless explicitly disabled.
+    raise ConfigError("Invalid JSON configuration.")
+
 def validate(raw):
     if not isinstance(raw, dict):
         raise ConfigError("Configuration must be a JSON object.")
@@ -35,7 +41,7 @@ def validate(raw):
     cfg = {field: raw.get(field) for field in FIELDS}
     if cfg["security_mode"] is not None and (not isinstance(cfg["security_mode"], str) or cfg["security_mode"] not in PROTOCOLS):
         raise ConfigError("Unsupported security_mode; choose a documented mode or null.")
-    for field in BOOLEAN_FIELDS:
+    for field in sorted(BOOLEAN_FIELDS):
         if cfg[field] is not None and type(cfg[field]) is not bool:
             raise ConfigError(f"{field} must be true, false, or null.")
     n = cfg["passphrase_length"]
@@ -44,13 +50,30 @@ def validate(raw):
     return cfg
 
 def read_config(path: Path):
-    with path.open("rb") as f:
-        raw = f.read(MAX_BYTES + 1)
+    # Reject nonregular inputs before opening; nonblocking/no-follow flags
+    # prevent a swapped FIFO/symlink from blocking or being followed on POSIX.
+    expected = path.lstat()
+    if not stat.S_ISREG(expected.st_mode):
+        raise ConfigError("Configuration must be a regular file, not a symlink or special file.")
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags)
+    try:
+        actual = os.fstat(fd)
+        # Some Windows filesystems do not supply usable file IDs.
+        changed = expected.st_ino and actual.st_ino and not os.path.samestat(expected, actual)
+        if not stat.S_ISREG(actual.st_mode) or changed:
+            raise ConfigError("Configuration must be an unchanged regular file.")
+        with os.fdopen(fd, "rb", closefd=False) as f:
+            raw = f.read(MAX_BYTES + 1)
+    finally:
+        os.close(fd)
     if len(raw) > MAX_BYTES:
         raise ConfigError("Configuration exceeds the size limit.")
     try:
-        return validate(json.loads(raw, object_pairs_hook=unique_keys))
-    except (json.JSONDecodeError, UnicodeDecodeError):
+        return validate(json.loads(raw, object_pairs_hook=unique_keys, parse_constant=reject_constant))
+    except ConfigError:
+        raise
+    except (ValueError, RecursionError):
         raise ConfigError("Invalid JSON configuration.") from None
 
 def assess(raw):
@@ -102,7 +125,9 @@ def assess(raw):
 
     length = cfg["passphrase_length"]
     unique = cfg["passphrase_unique"]
-    if length is None:
+    if mode == "Open":
+        add("LENGTH", "UNKNOWN", "Wi-Fi passphrase length is not applicable to documented open protection.", "Enable supported WPA3-Personal or WPA2-AES before assessing a Wi-Fi passphrase.")
+    elif length is None:
         add("LENGTH", "UNKNOWN", "Passphrase length is not documented.", "Review length privately. Only record its length, not the passphrase.")
     elif length < 12:
         add("LENGTH", "HIGH", "Documented passphrase is shorter than this tool's 12-character advisory threshold.", "Choose a long, randomly generated or randomly worded unique passphrase; aim for 16+ characters where supported.")
@@ -110,7 +135,9 @@ def assess(raw):
         add("LENGTH", "MEDIUM", "Documented passphrase is under this tool's preferred 16-character target.", "Consider a longer randomly generated passphrase.")
     else:
         add("LENGTH", "INFO", "Documented length meets this tool's 16-character target.", "Length alone cannot establish password strength; ensure randomness and uniqueness.")
-    if unique is None:
+    if mode == "Open":
+        add("UNIQUE", "UNKNOWN", "Wi-Fi passphrase uniqueness is not applicable to documented open protection.", "After enabling protected Wi-Fi, use a unique, randomly generated passphrase.")
+    elif unique is None:
         add("UNIQUE", "UNKNOWN", "Passphrase uniqueness has not been confirmed.", "Avoid reusing Wi-Fi or administrator credentials across services.")
     elif unique is False:
         add("UNIQUE", "HIGH", "Passphrase is reportedly reused.", "Replace it with a unique, randomly generated passphrase.")

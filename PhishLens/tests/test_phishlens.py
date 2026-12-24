@@ -62,6 +62,60 @@ class TestPhishLens(unittest.TestCase):
         raw = b'From: a@example.test\nMIME-Version: 1.0\nContent-Type: text/plain\nContent-Disposition: attachment; filename="x.txt"\n\nhttps://192.0.2.5/'
         self.assertNotIn('ip_literal_url', self.codes(raw))
 
+    def test_same_domain_multiple_senders(self):
+        self.assertIn('missing_or_ambiguous_from', self.codes(
+            b'From: a@example.test, b@example.test\n\nHi'))
+
+    def test_malformed_sender_header(self):
+        codes = self.codes(b'From: "\n\nHello')
+        self.assertIn('header_parse_issue', codes)
+        self.assertIn('missing_or_ambiguous_from', codes)
+
+    def test_invalid_multipart_boundary(self):
+        self.assertIn('mime_parse_issue', self.codes(
+            b'From: a@example.test\nContent-Type: multipart/mixed; boundary=missing\n\nHi'))
+
+    def test_invalid_base64(self):
+        self.assertIn('mime_parse_issue', self.codes(
+            b'From: a@example.test\nContent-Transfer-Encoding: base64\n\nabc!'))
+
+    def test_html_repeated_anchors_do_not_hide_late_link(self):
+        body = '<a href="https://example.test/">here</a>' * (p.MAX_URLS + 1)
+        body += '<a href="https://192.0.2.5/">https://example.test/</a>'
+        raw = ('From: a@example.test\nContent-Type: text/html\n\n' + body).encode()
+        self.assertTrue({'ip_literal_url', 'displayed_link_domain_mismatch'} <= self.codes(raw))
+
+    def test_html_unique_url_limit_is_reported(self):
+        body = ''.join(f'<a href="https://example.test/{i}">here</a>'
+                       for i in range(p.MAX_URLS + 1))
+        result = p.analyze(('From: a@example.test\nContent-Type: text/html\n\n' + body).encode())
+        self.assertEqual(len(result['urls']), p.MAX_URLS)
+        self.assertIn('url_limit', {x['indicator'] for x in result['indicators']})
+
+    def test_html_entity_decoded_once_and_punctuation_preserved(self):
+        raw = b'From: a@example.test\nContent-Type: text/html\n\n<a href="https://example.test/a;?x=1&amp;amp;b=2;">link</a>'
+        self.assertEqual(p.analyze(raw)['urls'][0]['url_defanged'],
+                         'hxxps://example[.]test/a;?x=1&amp;b=2;')
+
+    def test_unicode_domain(self):
+        self.assertEqual(p.host('https://bücher.example/'), 'xn--bcher-kva.example')
+        self.assertIn('punycode_domain', p.url_features('https://bücher.example/'))
+
+    def test_malformed_port(self):
+        self.assertIn('malformed_url', p.url_features('https://example.test:99999/'))
+
+    def test_long_and_trailing_attachment_extension(self):
+        for filename in ('a' * 260 + '.exe', 'invoice.pdf.exe .'):
+            raw = ('From: a@example.test\nContent-Disposition: attachment; filename="' +
+                   filename + '"\n\nSYNTHETIC').encode()
+            self.assertIn('risky_attachment_extension', self.codes(raw))
+
+    def test_mime_part_limit(self):
+        raw = b'From: a@example.test\nContent-Type: multipart/mixed; boundary=b\n\n'
+        raw += b'--b\nContent-Type: text/plain\n\nHello\n' * p.MAX_PARTS + b'--b--\n'
+        with self.assertRaisesRegex(ValueError, 'MIME part limit'):
+            p.analyze(raw)
+
     def test_wrong_extension(self):
         with tempfile.TemporaryDirectory() as tmp:
             file = Path(tmp)/'bad.txt'

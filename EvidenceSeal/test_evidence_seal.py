@@ -6,6 +6,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+
+import evidence_seal
 
 HERE = Path(__file__).resolve().parent
 CLI = HERE / "evidence_seal.py"
@@ -125,6 +128,44 @@ class EvidenceSealCLI(unittest.TestCase):
         text = self.manifest.read_text()
         self.manifest.write_text(text.replace('"format":', '"format":"X","format":', 1))
         self.assertEqual(self.cli("verify").returncode, 2)
+
+    def test_rejects_impossible_manifest_ancestor(self):
+        data = self.created()
+        data["files"]["one.txt/child"] = data["files"]["one.txt"]
+        self.manifest.write_text(json.dumps(data))
+        self.assertEqual(self.cli("verify").returncode, 2)
+
+    def test_rejects_nonregular_manifest(self):
+        self.manifest.mkdir()
+        self.assertEqual(self.cli("verify").returncode, 2)
+
+    def test_directory_mutation_aborts_scan(self):
+        original = evidence_seal.hash_file
+
+        def mutate(path, info):
+            result = original(path, info)
+            (self.root / "late.txt").write_text("late addition")
+            # Force detectable directory metadata change even on coarse filesystems.
+            os.utime(self.root, ns=(1_000_000_000, 1_000_000_000))
+            return result
+
+        with patch.object(evidence_seal, "hash_file", mutate):
+            with self.assertRaisesRegex(evidence_seal.EvidenceError, "Directory changed"):
+                evidence_seal.create(self.root, self.manifest)
+        self.assertFalse(self.manifest.exists())
+
+    def test_manifest_mutation_aborts_verification(self):
+        self.created()
+        original = evidence_seal.validate_manifest
+
+        def mutate(data):
+            result = original(data)
+            self.manifest.write_text("{}")
+            return result
+
+        with patch.object(evidence_seal, "validate_manifest", mutate):
+            with self.assertRaisesRegex(evidence_seal.EvidenceError, "Manifest changed"):
+                evidence_seal.verify(self.root, self.manifest)
 
     def test_empty_evidence(self):
         empty = self.base / "empty"

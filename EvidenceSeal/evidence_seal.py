@@ -91,7 +91,8 @@ def scan(root):
 
     def walk(directory):
         directory = checked_path(directory)
-        if type_of(directory.lstat()) != "directory":
+        before = directory.lstat()
+        if type_of(before) != "directory":
             raise EvidenceError(f"Directory changed while scanning: {directory}")
         with os.scandir(directory) as entries:
             items = sorted(entries, key=lambda x: x.name)
@@ -107,6 +108,8 @@ def scan(root):
                 files[rel] = hash_file(path, info)
             else:
                 skipped[rel] = kind
+        if fingerprint(before) != fingerprint(directory.lstat()):
+            raise EvidenceError(f"Directory changed while scanning: {directory}")
 
     walk(root)
     return {"format": FORMAT, "algorithms": list(ALGORITHMS),
@@ -166,15 +169,29 @@ def validate_manifest(data):
         path_key(name)
         if kind not in ("link_or_reparse", "non_regular") or name in data["files"]:
             raise EvidenceError(f"Invalid skipped entry: {name}")
+    names = data["files"].keys() | data["skipped"].keys()
+    for name in names:
+        if any(parent.as_posix() in names for parent in PurePosixPath(name).parents):
+            raise EvidenceError(f"Manifest entry has a non-directory ancestor: {name}")
     return data
 
 
 def verify(root, manifest_path):
     manifest_path = checked_path(outside_root(root, manifest_path))
-    if type_of(manifest_path.lstat()) != "file":
+    scanned = manifest_path.lstat()
+    if type_of(scanned) != "file":
         raise EvidenceError("Manifest must be a regular file")
-    with manifest_path.open(encoding="utf-8") as handle:
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(manifest_path, flags)
+    with os.fdopen(fd, "r", encoding="utf-8") as handle:
+        before = os.fstat(handle.fileno())
+        if type_of(before) != "file" or fingerprint(before) != fingerprint(scanned):
+            raise EvidenceError("Manifest changed while opening")
         expected = validate_manifest(json.load(handle, object_pairs_hook=unique_pairs))
+        after = os.fstat(handle.fileno())
+        if (fingerprint(before) != fingerprint(after)
+                or fingerprint(after) != fingerprint(manifest_path.lstat())):
+            raise EvidenceError("Manifest changed while reading")
     actual = scan(root)
     old, new = expected["files"], actual["files"]
     modified = sorted(key for key in old.keys() & new.keys() if old[key] != new[key])
@@ -209,7 +226,7 @@ def main(argv=None):
         report = verify(args.evidence_dir, args.manifest)
         print(dumps(report), end="")
         return 0 if report["status"] == "MATCH" else 1
-    except (EvidenceError, OSError, ValueError) as exc:
+    except (EvidenceError, OSError, ValueError, RecursionError) as exc:
         print(f"EvidenceSeal: {exc}", file=sys.stderr)
         return 2
 

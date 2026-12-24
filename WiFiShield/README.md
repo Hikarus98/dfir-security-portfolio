@@ -13,7 +13,7 @@ python wifishield.py samples/incomplete-router.json
 python -m unittest discover -s tests -v
 ```
 
-The legacy fictional sample returns 7 HIGH, 1 MEDIUM, 1 LOW. The hardened fictional sample returns nine INFO findings; this does not prove security. Incomplete input returns UNKNOWN where settings cannot be evaluated.
+The legacy fictional sample returns 7 HIGH, 1 MEDIUM, 1 LOW. The hardened fictional sample returns nine INFO findings; this does not prove security. Incomplete input returns UNKNOWN where settings cannot be evaluated. An Open security mode always returns HIGH for encryption and UNKNOWN for passphrase checks, even when passphrase metadata is supplied.
 
 ## Input
 
@@ -32,7 +32,7 @@ Only record basic metadata obtained by reviewing the administration panel of a r
 | remote_admin_enabled | true/false/null |
 | auto_updates_enabled | true/false/null |
 
-Missing fields become UNKNOWN; unrecognized fields, duplicates, wrong types, and oversized or malformed inputs are rejected. No secret text is echoed in errors. A locally written metadata file remains user-controlled; the tool writes only to stdout.
+Input must be a regular local file; directories, symbolic links and special files (such as named pipes) are rejected. Missing fields become UNKNOWN; unrecognized fields, duplicates, wrong types, and oversized or malformed inputs are rejected. No secret text is echoed in errors. A locally written metadata file remains user-controlled; the tool writes only to stdout.
 
 ## Report interpretation
 

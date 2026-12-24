@@ -45,3 +45,11 @@ Suggested résumé wording after reviewing and running the suite:
 file-integrity verification, log normalization and authentication triage,
 offline phishing analysis, and router configuration assessment. Documented
 test coverage, evidence handling limitations, and remediation guidance."
+## Validation (2026-12-24)
+
+Eight AI-assisted review assignments analyzed the four tools and cross-tool
+behavior. After fixes, 111 of 111 automated tests passed, and measured combined
+line/branch coverage was 97% (EvidenceSeal 98%, LogLens 98%, PhishLens 94%,
+WiFiShield 99%). See [AUDIT.md](AUDIT.md) for scope and limitations. Run the
+regression suite with `python run_tests.py`. Coverage is not a guarantee of
+bug-free software; native Windows runtime validation remains outstanding.
