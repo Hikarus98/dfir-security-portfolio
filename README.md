@@ -1,23 +1,36 @@
-# DFIR & Cybersecurity Portfolio
+# DFIR Room | Offline Investigation Workspace
 
-Four independent, offline Python utilities for authorized defensive analysis.
-These are student research/demo prototypes, not certified forensic products.
-The sample data is synthetic. No credential attacks, active network scans,
-malware execution, URL fetching, or modification of source evidence.
+One desktop workspace for four complementary defensive analysis modules.
+The included tools are AI-assisted student research prototypes, not certified
+forensic products. Use authorized static copies only.
 
-## Tools
+## Launch the room
 
-| Tool | What it demonstrates |
+Python 3.10+ with Tkinter (included with standard Windows Python) is required.
+From the repository root:
+
+```bash
+python dfir_room.py
+```
+
+Select a separate case output folder, choose a module on the left, select
+source input, and run analysis. Each action saves a fresh timestamped report
+directory in the selected case. The application is local-only and does not
+require API keys, administrator privileges, or paid dependencies.
+
+| Module | Purpose |
 |---|---|
-| EvidenceSeal | SHA-256/SHA-512 evidence manifests and integrity verification; changed, missing and newly added files |
-| LogLens | Normalized UTC event timelines, failed-login bursts and follow-up successful-login triage |
-| PhishLens | Offline email header, URL and attachment metadata risk indicators |
-| WiFiShield | Owner-provided wireless router configuration review and prioritized hardening |
+| Integrity | Create and verify SHA-256/SHA-512 evidence manifests |
+| Event timeline | Normalize UTC events and highlight authentication patterns |
+| Email triage | Offline header, defanged URL and attachment metadata review |
+| Router review | Review owner-provided configuration metadata (no passwords) |
 
-Each tool has its own README, sample inputs and unit tests. Python 3.10+
-recommended; the tools use the standard library. Start in the individual
-tool's directory and follow its README. Use only data you own or have explicit
-permission to inspect.
+The original engine directories remain as implementation and regression test
+modules. The supported user entry point is DFIR Room, not four separate apps.
+
+Reports may include private information. Keep case folders private; do not
+commit report folders or real evidence to GitHub. Input files are never
+intentionally modified, though reading can update filesystem access times.
 
 ## Demonstration for an interview
 
